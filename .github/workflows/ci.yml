@@ -1,0 +1,39 @@
+name: Rust CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, toolchain: stable }
+          - { os: ubuntu-latest, toolchain: '1.75.0' }
+          - { os: windows-latest, toolchain: stable }
+          - { os: macos-latest, toolchain: stable }
+          - { os: ubuntu-24.04-arm, toolchain: stable }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install ${{ matrix.toolchain }} --profile minimal
+      - run: cargo +${{ matrix.toolchain }} test --all-features
+      - run: cargo +${{ matrix.toolchain }} test --no-default-features
+      - run: cargo +${{ matrix.toolchain }} test --no-default-features --features std
+      - run: cargo +${{ matrix.toolchain }} test --release --all-features
+      - run: cargo +${{ matrix.toolchain }} check --all-targets --all-features
+      - run: cargo +${{ matrix.toolchain }} bench --bench throughput --no-run
+  lint-and-portability:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy --component rustfmt
+      - run: cargo +stable clippy --all-targets --all-features
+      - run: rustup target add --toolchain stable aarch64-unknown-linux-gnu wasm32-unknown-unknown
+      - run: cargo +stable check --target aarch64-unknown-linux-gnu --all-features
+      - run: cargo +stable check --target wasm32-unknown-unknown --no-default-features
+      - run: cargo +stable package --allow-dirty --list
+      # Formatting enforcement is enabled after the initial compiler/rustfmt pass.

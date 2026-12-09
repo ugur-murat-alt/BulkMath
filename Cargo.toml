@@ -1,0 +1,30 @@
+[package]
+name = "bulkmath"
+version = "0.1.0-alpha.1"
+edition = "2021"
+rust-version = "1.75"
+description = "Allocation-aware, fused bulk mathematics for Rust collections"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["math", "simd", "numeric", "iterator", "statistics"]
+categories = ["mathematics", "science", "no-std"]
+
+[features]
+default = ["std", "simd"]
+std = []
+simd = ["std"]
+
+[lib]
+path = "src/lib.rs"
+
+[[bench]]
+name = "throughput"
+harness = false
+required-features = ["std"]
+
+[[example]]
+name = "quickstart"
+required-features = ["std"]
+
+[profile.bench]
+opt-level = 3
