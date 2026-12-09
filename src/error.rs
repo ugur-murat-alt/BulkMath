@@ -67,6 +67,7 @@ pub(crate) fn check_len(expected: usize, actual: usize) -> Result<()> {
 
 pub(crate) fn reserve_vec<T>(len: usize) -> Result<alloc::vec::Vec<T>> {
     let mut out = alloc::vec::Vec::new();
-    out.try_reserve_exact(len).map_err(|_| Error::AllocationFailed)?;
+    out.try_reserve_exact(len)
+        .map_err(|_| Error::AllocationFailed)?;
     Ok(out)
 }

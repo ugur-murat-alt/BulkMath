@@ -1,6 +1,9 @@
 //! Counts heap-allocation calls on the test thread only.
 use bulkmath::prelude::*;
-use std::{alloc::{GlobalAlloc, Layout, System}, cell::Cell};
+use std::{
+    alloc::{GlobalAlloc, Layout, System},
+    cell::Cell,
+};
 
 struct CountingAllocator;
 thread_local! {
@@ -9,7 +12,9 @@ thread_local! {
 }
 fn record() {
     let _ = ACTIVE.try_with(|active| {
-        if active.get() { let _ = COUNT.try_with(|n| n.set(n.get() + 1)); }
+        if active.get() {
+            let _ = COUNT.try_with(|n| n.set(n.get() + 1));
+        }
     });
 }
 // SAFETY: forwards the original pointer/layout to System unchanged; counters

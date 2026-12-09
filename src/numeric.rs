@@ -23,9 +23,15 @@ pub struct Checked;
 pub struct Wrapping;
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Saturating;
-impl Policy for Checked { const OVERFLOW: Overflow = Overflow::Checked; }
-impl Policy for Wrapping { const OVERFLOW: Overflow = Overflow::Wrapping; }
-impl Policy for Saturating { const OVERFLOW: Overflow = Overflow::Saturating; }
+impl Policy for Checked {
+    const OVERFLOW: Overflow = Overflow::Checked;
+}
+impl Policy for Wrapping {
+    const OVERFLOW: Overflow = Overflow::Wrapping;
+}
+impl Policy for Saturating {
+    const OVERFLOW: Overflow = Overflow::Saturating;
+}
 
 /// Copyable scalar with arithmetic and explicit integer overflow semantics.
 /// Implementors may add their own scalar types. Non-Copy types need a different
@@ -104,7 +110,9 @@ macro_rules! integer_common {
         }
         #[inline]
         fn div<P: Policy>(self, rhs: Self) -> ArithmeticResult<Self> {
-            if rhs == 0 { return Err(ArithmeticError::DivisionByZero); }
+            if rhs == 0 {
+                return Err(ArithmeticError::DivisionByZero);
+            }
             match P::OVERFLOW {
                 Overflow::Checked => self.checked_div(rhs).ok_or(ArithmeticError::Overflow),
                 Overflow::Wrapping => Ok(self.wrapping_div(rhs)),
@@ -113,15 +121,23 @@ macro_rules! integer_common {
         }
         #[inline]
         fn rem<P: Policy>(self, rhs: Self) -> ArithmeticResult<Self> {
-            if rhs == 0 { return Err(ArithmeticError::DivisionByZero); }
+            if rhs == 0 {
+                return Err(ArithmeticError::DivisionByZero);
+            }
             match P::OVERFLOW {
                 Overflow::Checked => self.checked_rem(rhs).ok_or(ArithmeticError::Overflow),
                 // MIN % -1 is mathematically zero; checked mode reports overflow.
                 Overflow::Wrapping | Overflow::Saturating => Ok(self.wrapping_rem(rhs)),
             }
         }
-        #[inline] fn minimum(self, rhs: Self) -> Self { core::cmp::min(self, rhs) }
-        #[inline] fn maximum(self, rhs: Self) -> Self { core::cmp::max(self, rhs) }
+        #[inline]
+        fn minimum(self, rhs: Self) -> Self {
+            core::cmp::min(self, rhs)
+        }
+        #[inline]
+        fn maximum(self, rhs: Self) -> Self {
+            core::cmp::max(self, rhs)
+        }
     };
 }
 macro_rules! signed_int {

@@ -19,19 +19,19 @@ extern crate alloc;
 pub mod error;
 pub mod expr;
 pub mod kernels;
+pub mod mutate;
 pub mod numeric;
 pub mod rolling;
 pub mod source;
 pub mod stats;
 pub mod stream;
-pub mod mutate;
 
 pub use error::{ArithmeticError, Error, Result};
 pub use expr::Expr;
+pub use mutate::MathMutExt;
 pub use numeric::{Checked, FloatNumber, Number, Policy, Saturating, Wrapping};
 pub use source::{MathExt, Source};
 pub use stream::StreamMathExt;
-pub use mutate::MathMutExt;
 
 /// Common extension traits and policies.
 pub mod prelude {

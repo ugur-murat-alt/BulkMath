@@ -25,7 +25,10 @@ fn expression_composition_and_masks() {
     let expr = a.math().mul_expr(b.math().add(&c));
     assert_eq!(expr.eval().unwrap(), [12, 46, 102]);
     assert_eq!(expr.gt_scalar(20).count_true().unwrap(), 2);
-    assert_eq!(a.math().map(|x| x as f64 * 0.5).eval().unwrap(), [0.5, 1.0, 1.5]);
+    assert_eq!(
+        a.math().map(|x| x as f64 * 0.5).eval().unwrap(),
+        [0.5, 1.0, 1.5]
+    );
     assert_eq!(a.math().le_scalar(2).eval().unwrap(), [true, true, false]);
     assert_eq!(a.math().minimum(&c).eval().unwrap(), a);
 }
@@ -34,7 +37,10 @@ fn expression_composition_and_masks() {
 fn shape_errors_never_write() {
     let a = [1, 2, 3];
     let b = [1, 2];
-    let err = Error::LengthMismatch { expected: 3, actual: 2 };
+    let err = Error::LengthMismatch {
+        expected: 3,
+        actual: 2,
+    };
     let mut out = [99; 3];
     assert_eq!(a.math().add(&b).mul_scalar(5).eval_into(&mut out), Err(err));
     assert_eq!(out, [99; 3]);
@@ -47,7 +53,10 @@ fn shape_errors_never_write() {
 fn overflow_policies_and_transactional_output() {
     let a = [1_i8, 127, 2];
     let expr = a.math().add_scalar(1);
-    let err = Error::Arithmetic { index: 1, kind: ArithmeticError::Overflow };
+    let err = Error::Arithmetic {
+        index: 1,
+        kind: ArithmeticError::Overflow,
+    };
     assert_eq!(expr.eval(), Err(err));
     assert_eq!(expr.eval_with::<Wrapping>().unwrap(), [2, -128, 3]);
     assert_eq!(expr.eval_with::<Saturating>().unwrap(), [2, 127, 3]);
@@ -62,20 +71,54 @@ fn overflow_policies_and_transactional_output() {
 #[test]
 fn integer_edge_cases() {
     let min = [i32::MIN];
-    let overflow = Error::Arithmetic { index: 0, kind: ArithmeticError::Overflow };
+    let overflow = Error::Arithmetic {
+        index: 0,
+        kind: ArithmeticError::Overflow,
+    };
     assert_eq!(min.math().neg().eval(), Err(overflow));
     assert_eq!(min.math().abs().eval(), Err(overflow));
     assert_eq!(min.math().div_scalar(-1).eval(), Err(overflow));
     assert_eq!(min.math().rem_scalar(-1).eval(), Err(overflow));
-    assert_eq!(min.math().div_scalar(-1).eval_with::<Saturating>().unwrap(), [i32::MAX]);
-    assert_eq!(min.math().div_scalar(-1).eval_with::<Wrapping>().unwrap(), [i32::MIN]);
-    assert_eq!(min.math().rem_scalar(-1).eval_with::<Wrapping>().unwrap(), [0]);
-    let zero = Error::Arithmetic { index: 0, kind: ArithmeticError::DivisionByZero };
-    assert_eq!(min.math().div_scalar(0).eval_with::<Saturating>(), Err(zero));
+    assert_eq!(
+        min.math().div_scalar(-1).eval_with::<Saturating>().unwrap(),
+        [i32::MAX]
+    );
+    assert_eq!(
+        min.math().div_scalar(-1).eval_with::<Wrapping>().unwrap(),
+        [i32::MIN]
+    );
+    assert_eq!(
+        min.math().rem_scalar(-1).eval_with::<Wrapping>().unwrap(),
+        [0]
+    );
+    let zero = Error::Arithmetic {
+        index: 0,
+        kind: ArithmeticError::DivisionByZero,
+    };
+    assert_eq!(
+        min.math().div_scalar(0).eval_with::<Saturating>(),
+        Err(zero)
+    );
     assert_eq!(min.math().rem_scalar(0).eval_with::<Wrapping>(), Err(zero));
-    assert_eq!([0_u8].math().sub_scalar(1).eval_with::<Wrapping>().unwrap(), [255]);
-    assert_eq!([0_u8].math().sub_scalar(1).eval_with::<Saturating>().unwrap(), [0]);
-    assert_eq!([200_u8, 100].math().sum(), Err(Error::Arithmetic { index: 1, kind: ArithmeticError::Overflow }));
+    assert_eq!(
+        [0_u8].math().sub_scalar(1).eval_with::<Wrapping>().unwrap(),
+        [255]
+    );
+    assert_eq!(
+        [0_u8]
+            .math()
+            .sub_scalar(1)
+            .eval_with::<Saturating>()
+            .unwrap(),
+        [0]
+    );
+    assert_eq!(
+        [200_u8, 100].math().sum(),
+        Err(Error::Arithmetic {
+            index: 1,
+            kind: ArithmeticError::Overflow
+        })
+    );
 }
 
 #[test]
@@ -98,14 +141,30 @@ fn existing_collections_and_custom_source() {
     deque.pop_front();
     deque.pop_front();
     deque.push_back(3);
-    assert_eq!(slice.math().add(&boxed).add(&deque).eval().unwrap(), [3, 6, 9]);
+    assert_eq!(
+        slice.math().add(&boxed).add(&deque).eval().unwrap(),
+        [3, 6, 9]
+    );
     let list: LinkedList<i32> = [1, 2, 3].into_iter().collect();
-    assert_eq!(list.iter().copied().math_stream().mul_scalar(2).add_scalar(1).collect_vec().unwrap(), [3, 5, 7]);
+    assert_eq!(
+        list.iter()
+            .copied()
+            .math_stream()
+            .mul_scalar(2)
+            .add_scalar(1)
+            .collect_vec()
+            .unwrap(),
+        [3, 5, 7]
+    );
     struct RangeSource(usize);
     impl Source for RangeSource {
         type Item = usize;
-        fn len(&self) -> usize { self.0 }
-        fn at(&self, i: usize) -> usize { i }
+        fn len(&self) -> usize {
+            self.0
+        }
+        fn at(&self, i: usize) -> usize {
+            i
+        }
     }
     assert_eq!(RangeSource(5).math().sum().unwrap(), 10);
 }
@@ -114,9 +173,23 @@ fn existing_collections_and_custom_source() {
 fn streams_and_in_place() {
     let result = (0_i32..100).math_stream().mul_scalar(2).sum().unwrap();
     assert_eq!(result, 9900);
-    let err = Error::Arithmetic { index: 1, kind: ArithmeticError::Overflow };
-    assert_eq!([1_i8, 127].into_iter().math_stream().add_scalar(1).sum(), Err(err));
-    assert_eq!([1_i8, 127].into_iter().math_stream_with::<Wrapping>().add_scalar(1).collect_vec().unwrap(), [2, -128]);
+    let err = Error::Arithmetic {
+        index: 1,
+        kind: ArithmeticError::Overflow,
+    };
+    assert_eq!(
+        [1_i8, 127].into_iter().math_stream().add_scalar(1).sum(),
+        Err(err)
+    );
+    assert_eq!(
+        [1_i8, 127]
+            .into_iter()
+            .math_stream_with::<Wrapping>()
+            .add_scalar(1)
+            .collect_vec()
+            .unwrap(),
+        [2, -128]
+    );
     let mut data = [1_i8, 127, 2];
     assert_eq!(data.math_mut().add_scalar(1), Err(err));
     assert_eq!(data, [2, 127, 2]);
@@ -157,7 +230,13 @@ fn floats_ieee_and_signed_zero() {
 #[test]
 fn transcendental_operations() {
     let a = [1.0_f64, 4.0, 9.0];
-    let result = a.math().sqrt().add_scalar(1.0).powf_scalar(2.0).eval().unwrap();
+    let result = a
+        .math()
+        .sqrt()
+        .add_scalar(1.0)
+        .powf_scalar(2.0)
+        .eval()
+        .unwrap();
     for (actual, expected) in result.into_iter().zip([4.0, 9.0, 16.0]) {
         assert!((actual - expected).abs() < 1e-12);
     }
@@ -169,7 +248,20 @@ fn generated_fused_matches_reference() {
     for len in [0, 1, 3, 7, 8, 9, 127, 128, 129, 2049] {
         let a: Vec<i32> = (0..len).map(|i| (i * 17 % 127) - 63).collect();
         let b: Vec<i32> = (0..len).map(|i| (i * 31 % 97) - 48).collect();
-        let expected: Vec<_> = a.iter().zip(&b).map(|(&a, &b)| ((a + b) * 3 - 7) / 2).collect();
-        assert_eq!(a.math().add(&b).mul_scalar(3).sub_scalar(7).div_scalar(2).eval().unwrap(), expected);
+        let expected: Vec<_> = a
+            .iter()
+            .zip(&b)
+            .map(|(&a, &b)| ((a + b) * 3 - 7) / 2)
+            .collect();
+        assert_eq!(
+            a.math()
+                .add(&b)
+                .mul_scalar(3)
+                .sub_scalar(7)
+                .div_scalar(2)
+                .eval()
+                .unwrap(),
+            expected
+        );
     }
 }

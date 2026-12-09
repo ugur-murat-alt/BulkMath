@@ -22,27 +22,45 @@ pub fn is_available(backend: Backend) -> bool {
         Backend::Auto | Backend::Scalar => true,
         Backend::Avx => {
             #[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
-            { std::is_x86_feature_detected!("avx") }
+            {
+                std::is_x86_feature_detected!("avx")
+            }
             #[cfg(not(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64"))))]
-            { false }
+            {
+                false
+            }
         }
         Backend::Neon => {
             #[cfg(all(feature = "simd", target_arch = "aarch64"))]
-            { std::arch::is_aarch64_feature_detected!("neon") }
+            {
+                std::arch::is_aarch64_feature_detected!("neon")
+            }
             #[cfg(not(all(feature = "simd", target_arch = "aarch64")))]
-            { false }
+            {
+                false
+            }
         }
     }
 }
 
 pub fn resolve_backend(request: Backend, len: usize) -> Result<Backend> {
     if request == Backend::Auto {
-        if len < AUTO_SIMD_MIN_LEN { return Ok(Backend::Scalar); }
-        if is_available(Backend::Avx) { return Ok(Backend::Avx); }
-        if is_available(Backend::Neon) { return Ok(Backend::Neon); }
+        if len < AUTO_SIMD_MIN_LEN {
+            return Ok(Backend::Scalar);
+        }
+        if is_available(Backend::Avx) {
+            return Ok(Backend::Avx);
+        }
+        if is_available(Backend::Neon) {
+            return Ok(Backend::Neon);
+        }
         return Ok(Backend::Scalar);
     }
-    if is_available(request) { Ok(request) } else { Err(Error::UnsupportedBackend) }
+    if is_available(request) {
+        Ok(request)
+    } else {
+        Err(Error::UnsupportedBackend)
+    }
 }
 
 // Each entry point checks all lengths before selecting the backend or writing.
@@ -84,7 +102,13 @@ binary_kernel!(div_f64_into, f64, /, div_f64, div_f64);
 macro_rules! affine_kernel {
     ($name:ident, $ty:ty, $inner:ident) => {
         /// Computes `(x * scale) + offset` without explicitly contracting to FMA.
-        pub fn $name(input: &[$ty], scale: $ty, offset: $ty, out: &mut [$ty], backend: Backend) -> Result<()> {
+        pub fn $name(
+            input: &[$ty],
+            scale: $ty,
+            offset: $ty,
+            out: &mut [$ty],
+            backend: Backend,
+        ) -> Result<()> {
             check_len(input.len(), out.len())?;
             match resolve_backend(backend, input.len())? {
                 #[cfg(all(feature = "simd", any(target_arch = "x86", target_arch = "x86_64")))]
@@ -98,7 +122,9 @@ macro_rules! affine_kernel {
                     unsafe { neon::$inner(input, scale, offset, out) };
                 }
                 Backend::Scalar => {
-                    for (x, dst) in input.iter().zip(out) { *dst = (*x * scale) + offset; }
+                    for (x, dst) in input.iter().zip(out) {
+                        *dst = (*x * scale) + offset;
+                    }
                 }
                 _ => return Err(Error::UnsupportedBackend),
             }
@@ -161,12 +187,32 @@ mod avx {
                     }
                     i += $lanes;
                 }
-                for i in full..a.len() { out[i] = (a[i] * scale) + offset; }
+                for i in full..a.len() {
+                    out[i] = (a[i] * scale) + offset;
+                }
             }
         };
     }
-    affine!(affine_f32, f32, 8, _mm256_loadu_ps, _mm256_storeu_ps, _mm256_set1_ps, _mm256_mul_ps, _mm256_add_ps);
-    affine!(affine_f64, f64, 4, _mm256_loadu_pd, _mm256_storeu_pd, _mm256_set1_pd, _mm256_mul_pd, _mm256_add_pd);
+    affine!(
+        affine_f32,
+        f32,
+        8,
+        _mm256_loadu_ps,
+        _mm256_storeu_ps,
+        _mm256_set1_ps,
+        _mm256_mul_ps,
+        _mm256_add_ps
+    );
+    affine!(
+        affine_f64,
+        f64,
+        4,
+        _mm256_loadu_pd,
+        _mm256_storeu_pd,
+        _mm256_set1_pd,
+        _mm256_mul_pd,
+        _mm256_add_pd
+    );
 }
 
 #[cfg(all(feature = "simd", target_arch = "aarch64"))]
@@ -217,10 +263,30 @@ mod neon {
                     }
                     i += $lanes;
                 }
-                for i in full..a.len() { out[i] = (a[i] * scale) + offset; }
+                for i in full..a.len() {
+                    out[i] = (a[i] * scale) + offset;
+                }
             }
         };
     }
-    affine!(affine_f32, f32, 4, vld1q_f32, vst1q_f32, vdupq_n_f32, vmulq_f32, vaddq_f32);
-    affine!(affine_f64, f64, 2, vld1q_f64, vst1q_f64, vdupq_n_f64, vmulq_f64, vaddq_f64);
+    affine!(
+        affine_f32,
+        f32,
+        4,
+        vld1q_f32,
+        vst1q_f32,
+        vdupq_n_f32,
+        vmulq_f32,
+        vaddq_f32
+    );
+    affine!(
+        affine_f64,
+        f64,
+        2,
+        vld1q_f64,
+        vst1q_f64,
+        vdupq_n_f64,
+        vmulq_f64,
+        vaddq_f64
+    );
 }
